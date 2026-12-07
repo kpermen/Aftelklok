@@ -369,7 +369,7 @@ h1 .heart { color: #ff4d6d; }
    In die periode pauzeren het grote aftellen en de flikkerfoto's. */
 .cheer { display: none; flex: none; width: 100%; min-height: clamp(84px, 15vh, 140px); align-items: center; justify-content: center; }
 html.cheering .cheer { display: flex; }
-html.cheering .giggle, html.cheering .bigslot, html.cheering .bigcount, html.cheering .bigdim, html.cheering .flash { display: none !important; }
+html.cheering .giggle, html.cheering .bigslot, html.cheering .bigcount, html.cheering .bigdim { display: none !important; }
 .cheer .msg {
   max-width: min(92vw, 560px); box-sizing: border-box;
   font-family: var(--font-display); font-weight: 800; line-height: 1.12;
@@ -615,6 +615,10 @@ html.cheering .msg.side.show { display: block; }
   // Foto van Kris: reserve wanneer een foto niet laadt
   var HALFWAY_SOUND = 'halfweg.mp3';
   var DEFAULT_PHOTO = { src: 'achtergrond.jpg', credit: '' };
+  // v30: op 24 en 25 december (Nov's tijd, Makassar) is enkel deze foto de achtergrond, met de klok erop.
+  var KERST_PHOTO = { src: 'kerst-foto.jpg', pos: 'center', credit: '' };
+  var KERST_FROM = Date.UTC(2026, 11, 23, 16, 0, 0);   // 24 dec 00:00 in Makassar
+  var KERST_TO   = Date.UTC(2026, 11, 25, 16, 0, 0);   // 26 dec 00:00 in Makassar (einde 25 dec)
   var scene = document.getElementById('scene');
   var photoEls = [document.getElementById('photoA'), document.getElementById('photoB')];
   var front = 0;
@@ -651,8 +655,9 @@ html.cheering .msg.side.show { display: block; }
   var currentKey = null;
   function applyPeriod(now) {
     var p = periodFor(now);
-    var photo = photoFor(p.id, now) || DEFAULT_PHOTO;
-    var key = p.id + '|' + photo.src;
+    var kerst = (now >= KERST_FROM && now < KERST_TO);   // v30: 24-25 dec (Nov's tijd) enkel de kerstfoto
+    var photo = kerst ? KERST_PHOTO : (photoFor(p.id, now) || DEFAULT_PHOTO);
+    var key = kerst ? 'kerst' : (p.id + '|' + photo.src);
     if (key === currentKey) return;
     currentKey = key;
     scene.style.setProperty('--sky', p.sky);
@@ -750,7 +755,7 @@ html.cheering .msg.side.show { display: block; }
   // en blijft daar staan, omgeven door slingers en glitters. Het getal volgt de klok mee.
   var BIG_FROM = 100;          // starten zodra de klok minder dan 100 dagen toont
   var BIG_TEST_DAYS = 0;       // alleen in de testlink: tel altijd af tot dit (nagebootste) aantal dagen
-  var BIG_STEP_MS = 1000;      // per seconde 1 lager
+  var BIG_STEP_MS = 250;       // sneller aftellen (was 1000 = per seconde)
   var bigCount = document.getElementById('bigCount'), bigNum = document.getElementById('bigNum');
   var bigDim = document.getElementById('bigDim'), bigSlot = document.getElementById('bigSlot');
   var giggle = document.querySelector('.giggle');
@@ -860,7 +865,7 @@ html.cheering .msg.side.show { display: block; }
   // één van deze foto's over het hele scherm in als een haperende TL-lamp, blijft ±1,5 s
   // staan en faadt dan uit. Willekeurige volgorde, nooit twee keer na elkaar dezelfde.
   // Nieuwe foto's: bestand in de map zetten en de naam hier toevoegen.
-  var FLASH_PHOTOS = ['halfweg-foto.png', 'flikker-1.jpg', 'flikker-2.jpg', 'flikker-3.jpg', 'flikker-4.jpg', 'flikker-5.jpg', 'flikker-6.jpg', 'flikker-7.jpg', 'flikker-8.jpg', 'flikker-9.jpg', 'flikker-10.jpg', 'flikker-11.jpg', 'flikker-12.jpg', 'flikker-13.jpg'];
+  var FLASH_PHOTOS = ['halfweg-foto.png', 'flikker-1.jpg', 'flikker-2.jpg', 'flikker-3.jpg', 'flikker-4.jpg', 'flikker-5.jpg', 'flikker-6.jpg', 'flikker-7.jpg', 'flikker-8.jpg', 'flikker-9.jpg', 'flikker-10.jpg', 'flikker-11.jpg', 'flikker-12.jpg', 'flikker-13.jpg', 'flikker-14.jpg', 'flikker-15.jpg', 'flikker-16.jpg', 'flikker-17.jpg'];
   var FLASH_MIN_MS = 10000, FLASH_MAX_MS = 45000;   // wachttijd tussen twee flitsen
   var FLASH_HOLD_MS = 1500;                         // goed zichtbaar na het flikkeren
   var FLASH_OUT_MS = 1000;                          // duur van het uitfaden
@@ -878,7 +883,7 @@ html.cheering .msg.side.show { display: block; }
     setTimeout(doFlash, FLASH_MIN_MS + Math.random() * (FLASH_MAX_MS - FLASH_MIN_MS));
   }
   function doFlash() {
-    if (document.hidden || !flashReady.length || cheerOn) { nextFlash(); return; }
+    if (document.hidden || !flashReady.length) { nextFlash(); return; }
     var i = Math.floor(Math.random() * flashReady.length);
     if (flashReady.length > 1 && flashReady[i] === flashLast) i = (i + 1 + Math.floor(Math.random() * (flashReady.length - 1))) % flashReady.length;
     flashLast = flashReady[i];
@@ -907,7 +912,7 @@ html.cheering .msg.side.show { display: block; }
   // TL-lamp), blijft CHEER_SHOW_MS staan, faadt uit en de volgende komt.
   // Van 10:15 tot 11:00 blijft één extra grote banner staan, en lichten de gewone teksten
   // er kort rond op (klein, boven en onder de grote banner, om beurten).
-  // Het grote aftellen en de flikkerfoto's pauzeren in die periode; daarna wordt alles weer
+  // Het grote aftellen pauzeert in die periode; de flikkerfoto's blijven wel doorgaan (v30); daarna wordt alles weer
   // zoals voordien. De teksten zijn altijd Engels/Indonesisch (goedgekeurd door Kris, 19 nov 2026).
   var CHEER_FROM = Date.UTC(2026, 11, 7, 22, 0, 0);      // 8 dec 2026 06:00 in Makassar
   var CHEER_TO   = Date.UTC(2026, 11, 8, 4, 0, 0);       // 8 dec 2026 12:00 in Makassar
@@ -935,6 +940,30 @@ html.cheering .msg.side.show { display: block; }
   var cheerLoaded = Date.now();
   cheerMsg.style.setProperty('--cheer-out', (CHEER_OUT_MS / 1000) + 's');
   cheerSide.style.setProperty('--cheer-out', (CHEER_OUT_MS / 1000) + 's');
+  // v30: zachte instrumentale muziek ("We are the Champions", piano) tijdens het venster.
+  var CHEER_SOUND = 'champions.mp3';
+  var CHEER_VOL = 0.30;        // zacht
+  var cheerAudio = null, cheerGesture = null;
+  function startCheerAudio() {
+    if (!cheerAudio) { cheerAudio = new Audio(CHEER_SOUND); cheerAudio.preload = 'auto'; cheerAudio.loop = true; cheerAudio.volume = CHEER_VOL; cheerAudio.addEventListener('play', hideTapHint); }
+    var pr = cheerAudio.play();
+    if (pr && pr.catch) pr.catch(function () {
+      // Autoplay geblokkeerd (o.a. iPhone Safari): start bij de eerste aanraking van het scherm.
+      cheerGesture = function () {
+        document.removeEventListener('pointerdown', cheerGesture, true);
+        document.removeEventListener('touchstart', cheerGesture, true);
+        cheerGesture = null;
+        var p2 = cheerAudio.play(); if (p2 && p2.catch) p2.catch(function () {});
+      };
+      document.addEventListener('pointerdown', cheerGesture, true);
+      document.addEventListener('touchstart', cheerGesture, true);
+    });
+  }
+  function stopCheerAudio() {
+    if (cheerGesture) { document.removeEventListener('pointerdown', cheerGesture, true); document.removeEventListener('touchstart', cheerGesture, true); cheerGesture = null; }
+    hideTapHint();
+    if (cheerAudio) { try { cheerAudio.pause(); cheerAudio.currentTime = 0; } catch (e) {} }
+  }
   function cheerMode(now) {               // 0 = niets, 1 = wisselende banners, 2 = grote banner (10:15 tot 11:00)
     if (CHEER_TEST) return ((now - cheerLoaded) % 75000) < 50000 ? 1 : 2;
     if (now < CHEER_FROM || now >= CHEER_TO) return 0;
@@ -1003,6 +1032,9 @@ html.cheering .msg.side.show { display: block; }
   function startCheer() {
     cheerOn = true;
     document.documentElement.classList.add('cheering');
+    startFlashes();             // v30: foto's ook laten flikkeren tijdens het venster
+    showTapHint();              // v30: op iPhone start de muziek pas na één tik
+    startCheerAudio();          // v30: zachte muziek tijdens het venster
     cheerNext();
   }
   function stopCheer() {
@@ -1010,6 +1042,7 @@ html.cheering .msg.side.show { display: block; }
     cheerOn = false; cheerIsNow = false; cheerSwitching = false;
     cheerMsg.style.opacity = 0;
     document.documentElement.classList.remove('cheering');
+    stopCheerAudio();           // v30: muziek stoppen na het venster
   }
   function showCheer(now) {
     var m = cheerMode(now);
